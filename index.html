@@ -21,6 +21,9 @@
 <header id="top">
   <div class="bar" data-for="chart">
     <div class="chips scroll" id="chips"></div>
+    <button class="ibtn" id="modeBtn" aria-label="Çizim grafiği (çizimler kaydedilir)" title="Çizim grafiği / TradingView">
+      <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>
+    </button>
     <button class="ibtn" id="layoutBtn" aria-label="Grafik düzeni">
       <svg viewBox="0 0 24 24" id="layoutIcon"></svg>
     </button>
@@ -102,6 +105,17 @@
         <div class="full"><span class="lbl">Grafikte hazır açılan indikatörler</span><div class="checks" id="s-studies"></div></div>
       </div>
 
+      <h2>Veri anahtarı</h2>
+      <div class="card form">
+        <label class="full">Twelve Data API anahtarı (EURUSD, XAUUSD, NAS100 çizim grafiği için)
+          <input id="s-key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="anahtarı buraya yapıştırın"></label>
+        <div class="full keyhelp">Ücretsiz anahtar almak için:
+          <ol><li><a href="https://twelvedata.com/register" target="_blank" rel="noopener">twelvedata.com/register</a> adresinden ücretsiz hesap açın.</li>
+          <li>Giriş yapınca <b>API Keys</b> sayfasındaki anahtarı kopyalayın.</li>
+          <li>Yukarıdaki kutuya yapıştırın. BTCUSDT için anahtar gerekmez.</li></ol>
+          Ücretsiz plan: dakikada 8, günde 800 istek. Anahtar yalnızca bu telefonda saklanır, yedek dosyasına yazılmaz.</div>
+      </div>
+
       <h2>Enstrümanlar</h2>
       <p class="note">TradingView sembolünü kendi brokerınızın beslemesiyle değiştirebilirsiniz (örn. <code>PEPPERSTONE:NAS100</code>, <code>ICMARKETS:XAUUSD</code>). Kontrat büyüklüğü hesaplayıcı ve günlükteki K/Z için kullanılır; brokerınızın değerine göre düzeltin.</p>
       <div id="s-inst"></div>
@@ -152,6 +166,8 @@
 
 <div id="offline" hidden>Çevrimdışı: grafikler internet bağlantısı gerektirir.</div>
 
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="chart.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

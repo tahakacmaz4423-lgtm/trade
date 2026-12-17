@@ -8,16 +8,16 @@ const TV = 'https://s3.tradingview.com/external-embedding/embed-widget-';
 
 /* ---------- defaults ---------- */
 const DEF_INST = [
-  {id:'BTC', name:'BTCUSDT', tv:'BINANCE:BTCUSDT', contract:1,      pip:1,      lotStep:0.001, lev:10,  unit:'BTC', dec:2},
-  {id:'EUR', name:'EURUSD',  tv:'FX:EURUSD',       contract:100000, pip:0.0001, lotStep:0.01,  lev:100, unit:'lot', dec:5},
-  {id:'XAU', name:'XAUUSD',  tv:'OANDA:XAUUSD',    contract:100,    pip:0.1,    lotStep:0.01,  lev:100, unit:'lot', dec:2},
-  {id:'NAS', name:'NAS100',  tv:'OANDA:NAS100USD', contract:1,      pip:1,      lotStep:0.01,  lev:20,  unit:'lot', dec:1},
+  {id:'BTC', name:'BTCUSDT', tv:'BINANCE:BTCUSDT', contract:1,      pip:1,      lotStep:0.001, lev:10,  unit:'BTC', dec:2, dsrc:'binance', dsym:'BTCUSDT'},
+  {id:'EUR', name:'EURUSD',  tv:'FX:EURUSD',       contract:100000, pip:0.0001, lotStep:0.01,  lev:100, unit:'lot', dec:5, dsrc:'td', dsym:'EUR/USD'},
+  {id:'XAU', name:'XAUUSD',  tv:'OANDA:XAUUSD',    contract:100,    pip:0.1,    lotStep:0.01,  lev:100, unit:'lot', dec:2, dsrc:'td', dsym:'XAU/USD'},
+  {id:'NAS', name:'NAS100',  tv:'OANDA:NAS100USD', contract:1,      pip:1,      lotStep:0.01,  lev:20,  unit:'lot', dec:1, dsrc:'td', dsym:'NDX'},
 ];
 const STUDIES = [
   ['STD;EMA', 'EMA'], ['STD;SMA', 'SMA'], ['STD;RSI', 'RSI'], ['STD;MACD', 'MACD'],
   ['STD;Bollinger_Bands', 'Bollinger'], ['STD;VWAP', 'VWAP'], ['STD;Stochastic_RSI', 'Stoch RSI'], ['STD;Average_True_Range', 'ATR'],
 ];
-const DEF_SET = {theme:'dark', tz:'Europe/Istanbul', interval:'15', studies:[]};
+const DEF_SET = {theme:'dark', tz:'Europe/Istanbul', interval:'15', studies:[], tdKey:'', ownInd:['vol','ema20','ema50'], magnet:false};
 
 /* ---------- state ---------- */
 let S = load();
@@ -25,11 +25,11 @@ function load() {
   let d = {};
   try { d = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { d = {}; }
   const set = {...DEF_SET, ...(d.set || {})};
-  set.inst = DEF_INST.map(i => ({...i, ...((d.set?.inst || []).find(x => x.id === i.id) || {}), id:i.id, unit:i.unit}));
+  set.inst = DEF_INST.map(i => ({...i, ...((d.set?.inst || []).find(x => x.id === i.id) || {}), id:i.id, unit:i.unit, dsrc:i.dsrc}));
   return {
     set,
     journal: Array.isArray(d.journal) ? d.journal : [],
-    ui: {tab:'chart', layout:1, active:0, panes:['BTC','EUR','XAU','NAS'], ta:'BTC', jf:'ALL', ...(d.ui || {})},
+    ui: {tab:'chart', layout:1, active:0, panes:['BTC','EUR','XAU','NAS'], ta:'BTC', jf:'ALL', oiv:'15', ...(d.ui || {}), modes:{BTC:'own', EUR:'own', XAU:'own', NAS:'tv', ...(d.ui?.modes || {})}},
     calc: {inst:'EUR', bal:'1000', risk:'1', mode:'pct', entry:'', sl:'', tp:'', lev:'', ...(d.calc || {})},
   };
 }
@@ -116,17 +116,31 @@ function chartCfg(i, compact) {
     studies: S.set.studies, support_host: 'https://www.tradingview.com',
   };
 }
+const ownOn = () => S.ui.layout === 1 && S.ui.modes[S.ui.panes[0]] === 'own';
 function mountPane(i) {
   const el = $('#pc' + i);
-  if (el) mountTV(el, 'advanced-chart', chartCfg(i, S.ui.layout > 1));
+  if (i === 0) OwnChart.destroy();
+  if (el && i === 0 && ownOn()) {
+    const I = inst(S.ui.panes[0]);
+    OwnChart.mount(el, {
+      inst: I, interval: S.ui.oiv, tz: S.set.tz, key: S.set.tdKey.trim(), ind: [...S.set.ownInd], magnet: S.set.magnet,
+      onChange: c => { if (c.interval) S.ui.oiv = c.interval; if (c.ind) S.set.ownInd = c.ind; if ('magnet' in c) S.set.magnet = c.magnet; save(); },
+      onAction: a => {
+        if (a === 'tv') { S.ui.modes[I.id] = 'tv'; mountPane(0); renderChips(); save(); }
+        if (a === 'settings') { setTab('settings'); $('#s-key').scrollIntoView({block:'center'}); $('#s-key').focus(); }
+      },
+    });
+  } else if (el) mountTV(el, 'advanced-chart', chartCfg(i, S.ui.layout > 1));
   const h = $(`.ph[data-i="${i}"]`);
   if (h) h.textContent = inst(S.ui.panes[i]).name;
+  $('#modeBtn').setAttribute('aria-pressed', ownOn());
 }
 function renderPanes() {
   const n = S.ui.layout;
   if (S.ui.active >= n) S.ui.active = 0;
   const p = $('#panes');
   p.dataset.n = n;
+  OwnChart.destroy();
   p.innerHTML = Array.from({length:n}, (_, i) =>
     `<div class="pane${i === S.ui.active && n > 1 ? ' on' : ''}" data-i="${i}">${n > 1 ? `<button class="ph" data-i="${i}"></button>` : ''}<div class="pc" id="pc${i}"></div></div>`).join('');
   for (let i = 0; i < n; i++) mountPane(i);
@@ -135,7 +149,7 @@ function renderPanes() {
 }
 function renderChips() {
   const cur = S.ui.panes[S.ui.active];
-  $('#chips').innerHTML = S.set.inst.map(I => `<button class="chip" data-id="${I.id}" aria-pressed="${I.id === cur}">${esc(I.name)}</button>`).join('');
+  $('#chips').innerHTML = S.set.inst.map(I => `<button class="chip" data-id="${I.id}" aria-pressed="${I.id === cur}" aria-label="${esc(I.name)}">${I.id}</button>`).join('');
 }
 $('#chips').addEventListener('click', e => {
   const b = e.target.closest('.chip'); if (!b) return;
@@ -148,6 +162,12 @@ $('#panes').addEventListener('click', e => {
   S.ui.active = +h.dataset.i;
   $$('.pane').forEach(p => p.classList.toggle('on', +p.dataset.i === S.ui.active));
   renderChips(); save();
+});
+$('#modeBtn').addEventListener('click', () => {
+  const id = S.ui.panes[S.ui.active];
+  if (S.ui.layout > 1) { S.ui.panes[0] = id; S.ui.active = 0; S.ui.layout = 1; S.ui.modes[id] = 'own'; renderPanes(); }
+  else { S.ui.modes[id] = S.ui.modes[id] === 'own' ? 'tv' : 'own'; mountPane(0); }
+  save();
 });
 $('#layoutBtn').addEventListener('click', () => {
   S.ui.layout = {1:2, 2:4, 4:1}[S.ui.layout] || 1;
@@ -431,7 +451,10 @@ function renderSettings() {
     <label>Pip büyüklüğü<input data-k="pip" inputmode="decimal" value="${esc(I.pip)}"></label>
     <label>Lot adımı<input data-k="lotStep" inputmode="decimal" value="${esc(I.lotStep)}"></label>
     <label>Kaldıraç (1:x)<input data-k="lev" inputmode="decimal" value="${esc(I.lev)}"></label>
+    ${I.dsrc === 'td' ? `<label class="full">Çizim grafiği veri sembolü (Twelve Data)<input data-k="dsym" value="${esc(I.dsym)}" spellcheck="false"></label>` : ''}
+    <p class="note full">Kayıtlı çizim: ${OwnChart.count(I.id)}</p>
   </div>`).join('');
+  $('#s-key').value = S.set.tdKey;
 }
 let chartsDirty = false;
 function remountAll() { renderPanes(); marketReady = false; if (S.ui.tab === 'market') openMarket(); }
@@ -446,12 +469,14 @@ $('#s-studies').addEventListener('change', () => { S.set.studies = $$('#s-studie
 $('#s-inst').addEventListener('change', e => {
   const k = e.target.dataset.k, I = inst(e.target.closest('.inst').dataset.id);
   if (k === 'tv') { const v = e.target.value.trim().toUpperCase(); if (!v) { e.target.value = I.tv; return; } I.tv = v; e.target.value = v; chartsDirty = true; }
+  else if (k === 'dsym') { const v = e.target.value.trim().toUpperCase(); if (!v) { e.target.value = I.dsym; return; } I.dsym = v; e.target.value = v; chartsDirty = true; }
   else { const v = num(e.target.value); if (!ok(v) || v <= 0) { e.target.value = I[k]; return; } I[k] = v; }
   save(); calc();
 });
+$('#s-key').addEventListener('change', e => { S.set.tdKey = e.target.value.trim(); e.target.value = S.set.tdKey; chartsDirty = true; save(); });
 $('#resetSet').addEventListener('click', () => {
   if (!confirm('Tüm ayarlar varsayılana dönsün mü? Günlük silinmez.')) return;
-  S.set = {...DEF_SET, inst: DEF_INST.map(i => ({...i}))};
+  S.set = {...DEF_SET, tdKey: S.set.tdKey, inst: DEF_INST.map(i => ({...i}))};
   applyTheme(); renderSettings(); fillCalc(); remountAll(); save();
 });
 
@@ -463,7 +488,7 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 const stamp = () => localNow().slice(0, 10);
-$('#expJson').addEventListener('click', () => download(`trade-gunluk-${stamp()}.json`, JSON.stringify({version:1, journal:S.journal, set:S.set}, null, 2), 'application/json'));
+$('#expJson').addEventListener('click', () => download(`trade-gunluk-${stamp()}.json`, JSON.stringify({version:2, journal:S.journal, drawings:OwnChart.exportAll(), set:{...S.set, tdKey:''}}, null, 2), 'application/json'));
 $('#expCsv').addEventListener('click', () => {
   const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
   const rows = [['Tarih','Sembol','Yön','Lot','Giriş','SL','TP','Çıkış','K/Z $','R','Etiket','Not']];
@@ -477,13 +502,14 @@ $('#impJson').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const d = JSON.parse(await f.text());
-    const j = Array.isArray(d) ? d : d.journal;
-    if (!Array.isArray(j)) throw 0;
+    const j = Array.isArray(d) ? d : Array.isArray(d.journal) ? d.journal : [];
+    if (!Array.isArray(d) && !Array.isArray(d.journal) && !d.drawings) throw 0;
+    const nd = d.drawings ? OwnChart.importAll(d.drawings) : 0;
     const clean = j.filter(t => t && typeof t === 'object' && S.set.inst.some(I => I.id === t.s)).map(t => ({...t, id: String(t.id || uid()), d: +t.d === -1 ? -1 : 1}));
     const ids = new Set(S.journal.map(t => t.id));
     const add = clean.filter(t => !ids.has(t.id));
-    if (!confirm(`${clean.length} işlem bulundu, ${add.length} tanesi yeni. Günlüğe eklensin mi?`)) return;
-    S.journal.push(...add); save(); alert(`${add.length} işlem eklendi.`);
+    if (add.length && confirm(`${clean.length} işlem bulundu, ${add.length} tanesi yeni. Günlüğe eklensin mi?`)) { S.journal.push(...add); save(); }
+    alert(`${add.length} işlem${nd ? ` ve ${nd} çizim` : ''} yüklendi.`); renderSettings(); if (nd) renderPanes();
   } catch { alert('Dosya okunamadı. Bu uygulamadan indirilen JSON dosyasını seçin.'); }
 });
 

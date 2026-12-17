@@ -29,7 +29,8 @@ h3{margin:0 0 4px;font-size:18px}
 .clock{color:var(--mute);font-size:14px}
 
 #main{position:relative;overflow:hidden}
-.view{position:absolute;inset:0}
+.view{position:absolute;inset:0;z-index:0}
+.over{z-index:1}
 .over{background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;visibility:hidden}
 #app[data-tab=market] #market,#app[data-tab=calc] #calc,#app[data-tab=journal] #journal,#app[data-tab=settings] #settings{visibility:visible}
 .wrap{max-width:760px;margin:0 auto;padding:10px 12px 28px}
@@ -146,3 +147,41 @@ dialog h3{grid-column:1/-1}
 @media (min-width:700px){.form{grid-template-columns:repeat(3,minmax(0,1fr))}.big{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media (max-width:520px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* own chart */
+.own{height:100%;display:flex;flex-direction:column;background:var(--bg)}
+.otop{flex:none;display:flex;align-items:center;gap:6px;padding:4px 6px;border-bottom:1px solid var(--line);background:var(--panel)}
+.ivs{display:flex;gap:2px;flex:none}
+.ivs button,.obtn{border:0;background:none;border-radius:7px;min-height:34px;min-width:40px;padding:0 8px;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;flex:none}
+.ivs button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.obtn{border:1px solid var(--line);margin-left:auto}
+.obtn+.obtn{margin-left:0}
+.obtn.ic{display:grid;place-items:center;padding:0;width:38px}
+.obtn svg,.otools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.obody{flex:1;min-height:0;display:flex}
+.otools{flex:none;width:44px;display:flex;flex-direction:column;gap:2px;padding:4px 2px;border-right:1px solid var(--line);background:var(--panel);overflow-y:auto;scrollbar-width:none}
+.otools button{border:0;background:none;color:var(--mute);border-radius:8px;height:40px;display:grid;place-items:center;cursor:pointer;flex:none}
+.otools button[aria-pressed=true]{background:var(--acc);color:#fff}
+.otools i{height:1px;background:var(--line);margin:4px 6px;flex:none}
+.obox{flex:1;min-width:0;position:relative;overflow:hidden}
+.olw{position:absolute;inset:0}
+.oov{position:absolute;left:0;top:0;pointer-events:none;z-index:3;touch-action:none}
+.oov.on{pointer-events:auto;cursor:crosshair}
+.olg{position:absolute;left:8px;right:72px;top:6px;z-index:4;pointer-events:none;font-size:12px;line-height:1.5;color:var(--mute);text-shadow:0 0 3px var(--bg)}
+.olg b{color:var(--ink)}
+.olg i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mute);margin-left:3px;vertical-align:1px}
+.olg i.on{background:var(--up)}
+.olg .ohlc span{font-variant-numeric:tabular-nums}
+.osel{position:absolute;left:50%;transform:translateX(-50%);bottom:34px;z-index:5;display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;box-shadow:0 6px 20px rgb(0 0 0/.35)}
+.osel button{border:0;background:none;color:var(--ink);font-weight:600;font-size:14px;min-height:40px;padding:0 12px;border-radius:8px;cursor:pointer;display:flex;align-items:center;gap:6px}
+.osel button span{width:16px;height:16px;border-radius:50%;display:inline-block}
+.omenu{position:absolute;right:6px;top:6px;z-index:6;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;gap:2px;box-shadow:0 6px 20px rgb(0 0 0/.35)}
+.omenu label{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;font-size:14px;border-radius:8px}
+.omenu input{width:18px;height:18px;min-height:0;margin:0}
+.omsg{position:absolute;inset:0;z-index:7;display:grid;place-content:center;gap:4px;padding:20px;text-align:center;background:color-mix(in srgb,var(--bg) 88%,transparent);font-size:15px}
+.omsg p{margin:4px 0;max-width:420px}
+.omsg .muted{color:var(--mute)}
+.omsg .row{justify-content:center;margin-top:8px}
+.ibtn[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.keyhelp{font-size:13px;color:var(--mute);margin:0}
+.keyhelp ol{margin:6px 0 0;padding-left:20px}
