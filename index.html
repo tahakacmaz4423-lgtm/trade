@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="tr" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>Trade Terminal</title>
+<meta name="description" content="Kişisel trade terminali: BTCUSDT, EURUSD, XAUUSD ve NAS100 grafikleri, seans saatleri, ekonomik takvim, risk hesaplayıcı ve işlem günlüğü.">
+<meta name="theme-color" content="#0d1117">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trade">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+
+<header id="top">
+  <div class="bar" data-for="chart">
+    <div class="chips scroll" id="chips"></div>
+    <button class="ibtn" id="layoutBtn" aria-label="Grafik düzeni">
+      <svg viewBox="0 0 24 24" id="layoutIcon"></svg>
+    </button>
+  </div>
+  <div class="bar" data-for="market"><h1>Piyasa</h1><span class="clock" id="clock"></span></div>
+  <div class="bar" data-for="calc"><h1>Pozisyon hesaplayıcı</h1></div>
+  <div class="bar" data-for="journal"><h1>İşlem günlüğü</h1><button class="btn sm pri" id="newTrade">+ İşlem</button></div>
+  <div class="bar" data-for="settings"><h1>Ayarlar</h1></div>
+</header>
+
+<main id="main">
+  <section id="chart" class="view"><div id="panes"></div></section>
+
+  <section id="market" class="view over">
+    <div class="wrap">
+      <div class="card tick" id="w-tickers"></div>
+
+      <h2>Seans saatleri</h2>
+      <div class="card">
+        <div id="sessions"></div>
+        <div class="sbar" id="sbar"></div>
+        <div class="hours"><span>00</span><span>06</span><span>12</span><span>18</span><span>24</span></div>
+        <p class="note" id="sessNote"></p>
+      </div>
+
+      <h2>Teknik özet</h2>
+      <div class="chips" id="taChips"></div>
+      <div class="card w" id="w-ta"></div>
+
+      <h2>Ekonomik takvim</h2>
+      <div class="card w tall" id="w-cal"></div>
+    </div>
+  </section>
+
+  <section id="calc" class="view over">
+    <div class="wrap">
+      <form id="calcForm" class="card form" autocomplete="off">
+        <label class="full">Enstrüman
+          <div class="seg" id="c-inst-seg"></div>
+        </label>
+        <label>Bakiye ($)<input id="c-bal" inputmode="decimal"></label>
+        <label>Risk
+          <div class="join">
+            <input id="c-risk" inputmode="decimal">
+            <select id="c-mode" aria-label="Risk türü"><option value="pct">%</option><option value="usd">$</option></select>
+          </div>
+        </label>
+        <label>Giriş fiyatı<input id="c-entry" inputmode="decimal" placeholder="örn. 1,0850"></label>
+        <label>Stop loss<input id="c-sl" inputmode="decimal"></label>
+        <label>Take profit<input id="c-tp" inputmode="decimal" placeholder="isteğe bağlı"></label>
+        <label>Kaldıraç (1:x)<input id="c-lev" inputmode="decimal"></label>
+      </form>
+      <div id="calcOut"></div>
+    </div>
+  </section>
+
+  <section id="journal" class="view over">
+    <div class="wrap">
+      <div class="chips" id="jFilter"></div>
+      <div class="stats" id="jStats"></div>
+      <div class="card eq"><svg id="eq" preserveAspectRatio="none"></svg><p class="note" id="eqNote"></p></div>
+      <div id="jList"></div>
+    </div>
+  </section>
+
+  <section id="settings" class="view over">
+    <div class="wrap">
+      <h2>Genel</h2>
+      <div class="card form">
+        <label>Tema<select id="s-theme"><option value="dark">Koyu</option><option value="light">Açık</option></select></label>
+        <label>Saat dilimi<input id="s-tz" placeholder="Europe/Istanbul"></label>
+        <label>Varsayılan zaman dilimi
+          <select id="s-interval">
+            <option value="1">1 dk</option><option value="5">5 dk</option><option value="15">15 dk</option>
+            <option value="30">30 dk</option><option value="60">1 saat</option><option value="240">4 saat</option>
+            <option value="D">1 gün</option><option value="W">1 hafta</option>
+          </select>
+        </label>
+        <div class="full"><span class="lbl">Grafikte hazır açılan indikatörler</span><div class="checks" id="s-studies"></div></div>
+      </div>
+
+      <h2>Enstrümanlar</h2>
+      <p class="note">TradingView sembolünü kendi brokerınızın beslemesiyle değiştirebilirsiniz (örn. <code>PEPPERSTONE:NAS100</code>, <code>ICMARKETS:XAUUSD</code>). Kontrat büyüklüğü hesaplayıcı ve günlükteki K/Z için kullanılır; brokerınızın değerine göre düzeltin.</p>
+      <div id="s-inst"></div>
+
+      <h2>Veriler</h2>
+      <div class="card row">
+        <button class="btn" id="expJson">Günlüğü indir (JSON)</button>
+        <button class="btn" id="expCsv">CSV indir</button>
+        <label class="btn" for="impJson">Günlük yükle<input type="file" id="impJson" accept="application/json,.json" hidden></label>
+        <button class="btn dan" id="resetSet">Ayarları sıfırla</button>
+      </div>
+      <p class="note">Tüm veriler yalnızca bu telefondaki tarayıcıda saklanır. Arada bir JSON yedeği alın.</p>
+    </div>
+  </section>
+</main>
+
+<nav id="nav"></nav>
+</div>
+
+<dialog id="tradeDlg">
+  <form id="tradeForm" method="dialog" class="form" autocomplete="off">
+    <h3 id="tradeTitle">Yeni işlem</h3>
+    <label class="full">Enstrüman<div class="seg" id="t-inst-seg"></div></label>
+    <label class="full">Yön
+      <div class="seg dir" id="t-dir-seg">
+        <button type="button" data-v="1" class="up">Long / Al</button>
+        <button type="button" data-v="-1" class="dn">Short / Sat</button>
+      </div>
+    </label>
+    <label>Tarih<input id="t-time" type="datetime-local"></label>
+    <label id="t-lot-l">Lot<input id="t-lot" inputmode="decimal"></label>
+    <label>Giriş<input id="t-entry" inputmode="decimal"></label>
+    <label>Stop loss<input id="t-sl" inputmode="decimal"></label>
+    <label>Take profit<input id="t-tp" inputmode="decimal"></label>
+    <label>Çıkış<input id="t-exit" inputmode="decimal" placeholder="boş = açık işlem"></label>
+    <label>K/Z ($)<input id="t-pnl" inputmode="decimal" placeholder="otomatik"></label>
+    <label>Setup / etiket<input id="t-tag" placeholder="örn. kırılım"></label>
+    <label class="full">Not<textarea id="t-note" rows="3"></textarea></label>
+    <p class="note full" id="t-calc"></p>
+    <div class="full row end">
+      <button type="button" class="btn dan" id="t-del">Sil</button>
+      <span class="sp"></span>
+      <button type="button" class="btn" id="t-cancel">Vazgeç</button>
+      <button type="submit" class="btn pri">Kaydet</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="offline" hidden>Çevrimdışı: grafikler internet bağlantısı gerektirir.</div>
+
+<script src="app.js"></script>
+</body>
+</html>
