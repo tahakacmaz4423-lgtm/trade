@@ -161,9 +161,9 @@ function openMarket() {
   renderSessions();
   if (marketReady) return;
   marketReady = true;
-  mountTV($('#w-tickers'), 'tickers', {
-    symbols: S.set.inst.map(I => ({proName: I.tv, title: I.name})),
-    isTransparent: true, showSymbolLogo: true, colorTheme: tvTheme(), locale: 'tr',
+  mountTV($('#w-tickers'), 'market-quotes', {
+    width: '100%', height: '100%', showSymbolLogo: true, isTransparent: true, colorTheme: tvTheme(), locale: 'tr',
+    symbolsGroups: [{name: 'Takip listesi', symbols: S.set.inst.map(I => ({name: I.tv, displayName: I.name}))}],
   });
   renderTA();
   mountTV($('#w-cal'), 'events', {

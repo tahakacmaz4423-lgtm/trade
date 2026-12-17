@@ -68,7 +68,10 @@ h3{margin:0 0 4px;font-size:18px}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
 .card.w{padding:0;overflow:hidden;height:440px;position:relative}
 .card.tall{height:560px}
-.card.tick{padding:0;overflow:hidden;min-height:76px;position:relative}
+.card.tick{padding:0;overflow:hidden;height:250px;position:relative}
+/* the widget pages are color-scheme "normal": match it so their transparent background stays transparent */
+.tradingview-widget-container iframe{color-scheme:normal}
+:root[data-theme=light] .tradingview-widget-container iframe{color-scheme:light}
 .form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
 .form label,.form .full{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
 .form .full{grid-column:1/-1}
